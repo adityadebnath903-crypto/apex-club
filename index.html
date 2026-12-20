@@ -1,90 +1,137 @@
-<!DOCTYPE html>
-<html lang="hi">
+<!DOCTYPE
+<html>
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
   <title>Apex Club</title>
   <style>
-    body { font-family: Arial, sans-serif; background: #111; color: #fff; padding: 20px; }
-    .box { max-width: 460px; margin: 0 auto 20px; background: #1e1e1e; padding: 16px; border-radius: 10px; }
-    input, button { width: 100%; padding: 10px; margin: 6px 0; border-radius: 6px; border: none; }
-    button { background: #e11d48; color: #fff; font-weight: bold; cursor: pointer; }
-    .req { background: #2a2a2a; padding: 8px; margin-top: 8px; border-radius: 6px; font-size: 14px; }
+    body { font-family: Arial, sans-serif; }
+    .box { max-width: 460px; margin: 0 auto; padding: 20px; }
+    input, button { width: 100%; margin: 10px 0; padding: 12px; }
+    .hidden { display: none; }
+    #adminScreen { background: #fdf2d0; padding: 15px; margin-top: 20px; }
   </style>
 </head>
 <body>
-  <div class="box">
-    <h2>Apex Club — Login</h2>
-    <input id="loginEmail" type="email" placeholder="Email" />
-    <input id="loginPass" type="password" placeholder="Password" />
-    <button onclick="loginUser()">Login</button>
-    <p id="loginMsg"></p>
-  </div>
 
   <div class="box">
-    <h3>Forgot Password (Customer Service Request)</h3>
-    <input id="reqEmail" type="email" placeholder="अपना Email डालें" />
-    <button onclick="sendResetRequest()">Customer Service को Request भेजें</button>
-    <p id="reqMsg"></p>
-  </div>
+    <!-- Login Screen -->
+    <div id="login-screen">
+      <h2>Apex Club - Login</h2>
+      <input type="email" id="loginEmail" placeholder="Email">
+      <input type="password" id="loginPass" placeholder="Password">
+      <button onclick="loginUser()">Login</button>
+      <p id="loginMsg"></p>
+    </div>
 
-  <div class="box">
-    <h3>Admin Panel — Password Reset</h3>
-    <div id="requestsList"></div>
-    <hr />
-    <input id="adminEmail" type="email" placeholder="User Email" />
-    <input id="adminNewPass" type="text" placeholder="नया Password बनाएं" />
-    <button onclick="adminSetPassword()">Password Set करें</button>
-    <p id="adminMsg"></p>
+    <!-- Dashboard Screen -->
+    <div id="dashboard-screen" class="hidden">
+      <h2>Dashboard</h2>
+      <button onclick="startPlay()">Play Game</button>
+      <button onclick="showScreen('password-screen')">Reset Password</button>
+      <button onclick="logout()">Logout</button>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="hidden">
+      <h2>99 Club - Game</h2>
+      <button onclick="playRound()">Play</button>
+      <p id="gameLog"></p>
+      <button onclick="showScreen('dashboard-screen')">Back to Dashboard</button>
+    </div>
+
+    <!-- Password Reset Screen -->
+    <div id="password-screen" class="hidden">
+      <h2>Password Reset Request</h2>
+      <input type="email" id="reqEmail" placeholder="Email">
+      <button onclick="sendResetRequest()">Send Request</button>
+      <p id="reqMsg"></p>
+      <button onclick="showScreen('dashboard-screen')">Back</button>
+    </div>
+
+    <!-- Admin Panel -->
+    <div id="admin-screen" class="hidden">
+      <h2>Admin Panel</h2>
+      <input type="email" id="adminEmail" placeholder="User Email">
+      <input type="password" id="adminNewPass" placeholder="New Password">
+      <button onclick="adminSetPassword()">Set New Password</button>
+      <p id="adminMsg"></p>
+      <div id="requestsList"></div>
+      <button onclick="showScreen('dashboard-screen')">Back</button>
+    </div>
   </div>
 
   <script>
-    const BRAND_NAME = "Apex Club";
-    const USER_KEY = "apex_users";
-    const REQ_KEY = "apex_requests";
-
-    const users = JSON.parse(localStorage.getItem(USER_KEY) || '{"test@apexclub.local":"123456"}');
-    const requests = JSON.parse(localStorage.getItem(REQ_KEY) || "[]");
+    const users = JSON.parse(localStorage.getItem('apexClubUsers')) || {};
+    const requests = JSON.parse(localStorage.getItem('apexClubRequests')) || [];
 
     function saveAll() {
-      localStorage.setItem(USER_KEY, JSON.stringify(users));
-      localStorage.setItem(REQ_KEY, JSON.stringify(requests));
-      renderRequests();
+      localStorage.setItem('apexClubUsers', JSON.stringify(users));
+      localStorage.setItem('apexClubRequests', JSON.stringify(requests));
+    }
+
+    function showScreen(id) {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('dashboard-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('password-screen').classList.add('hidden');
+      document.getElementById('admin-screen').classList.add('hidden');
+      document.getElementById(id).classList.remove('hidden');
     }
 
     function loginUser() {
-      const email = loginEmail.value.trim();
-      const pass = loginPass.value;
-      loginMsg.textContent = (users[email] && users[email] === pass)
-        ? `Login सफल (${BRAND_NAME})`
-        : "गलत Email या Password";
+      const email = document.getElementById('loginEmail').value.trim();
+      const pass = document.getElementById('loginPass').value;
+      if (!email || !pass) return;
+
+      if (email === 'admin@apex.com' && pass === 'admin') {
+        showScreen('admin-screen');
+        renderRequests();
+        return;
+      }
+
+      if (users[email] && users[email] === pass) {
+        showScreen('dashboard-screen');
+      } else {
+        users[email] = pass;
+        saveAll();
+        showScreen('dashboard-screen');
+      }
+    }
+
+    function startPlay() {
+      showScreen('game-screen');
+    }
+
+    function playRound() {
+      document.getElementById('gameLog').textContent = "Playing round...";
+    }
+
+    function logout() {
+      showScreen('login-screen');
     }
 
     function sendResetRequest() {
-      const email = reqEmail.value.trim();
+      const email = document.getElementById('reqEmail').value.trim();
       if (!email) return;
-      requests.push({ email, status: "Pending" });
+      requests.push({ email, status: 'Pending' });
       saveAll();
-      reqMsg.textContent = "Request Customer Service / Admin Panel में भेज दी गई है।";
+      document.getElementById('reqMsg').textContent = "Request sent.";
     }
 
     function adminSetPassword() {
-      const email = adminEmail.value.trim();
-      const newPass = adminNewPass.value;
+      const email = document.getElementById('adminEmail').value.trim();
+      const newPass = document.getElementById('adminNewPass').value;
       if (!email || !newPass) return;
       users[email] = newPass;
-      requests.forEach(r => { if (r.email === email) r.status = "Done"; });
       saveAll();
-      adminMsg.textContent = email + " का नया Password सेट हो गया।";
+      document.getElementById('adminMsg').textContent = email + " updated.";
+      renderRequests();
     }
 
     function renderRequests() {
-      requestsList.innerHTML = requests.length
-        ? requests.map(r => `<div class="req">${r.email} — <b>${r.status}</b></div>`).join("")
-        : "<div class='req'>कोई Request नहीं है</div>";
+      const list = document.getElementById('requestsList');
+      list.innerHTML = requests.map(r => `<div>${r.email} - ${r.status}</div>`).join('');
     }
-
-    renderRequests();
   </script>
 </body>
 </html>
